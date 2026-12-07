@@ -1,0 +1,25 @@
+# Compiled files
+*.exe
+*.o
+*.obj
+*.out
+build/
+bin/
+
+# Python
+__pycache__/
+*.pyc
+
+# Big datasets (>50 MB) - scripts are kept, raw data is not
+data/*.csv
+!data/sample_*.csv
+
+# Results that can be regenerated
+results/*.csv
+!results/.gitkeep
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -2,34 +2,96 @@
 // function starts with main and takes 
 //command line arguments argc and char** argv refers to vectorof 
 //strings
-#include<iostream>
+
+#include <iostream>
+#include <algorithm>
+#include <chrono>
+#include <random>
 #include "csv_loader.h"
 #include "sorted_array.h"
-#include <chrono>
+#include "avl_tree.h"
+
+using namespace std;
+
+double toMB(size_t bytes) {
+    return static_cast<double>(bytes) / (1024.0 * 1024.0);
+}
+
+// Print FOUND / MISSING for a lookup
+const char* status(const Commit* c) {
+    return c ? "FOUND" : "MISSING";
+}
+
+void runTest(IIndex& idx, const vector<Commit>& shuffled,
+             const vector<Commit>& sorted) {
+
+    // Insert and time it
+    auto start = chrono::steady_clock::now();
+    for (const Commit& c : shuffled) idx.insert(c);
+    auto end = chrono::steady_clock::now();
+    double ms = chrono::duration<double, milli>(end - start).count();
+
+    cout << "--- " << idx.name() << " ---\n";
+    cout << "Inserted " << idx.size() << " in " << ms << " ms\n";
+    cout << "Height: " << idx.height() << "\n";
+
+    // Find tests
+    cout << "Find existing key: " << status(idx.find(sorted[500].key)) << "\n";
+    cout << "Find fake key: " << status(idx.find(1)) << "\n";
+
+    // Range test (expected 101 results, in order)
+    auto r = idx.range(sorted[100].key, sorted[200].key);
+    bool ordered = true;
+    for (size_t i = 1; i < r.size(); i++)
+        if (r[i - 1]->key >= r[i]->key) ordered = false;
+    cout << "Range returned " << r.size() << " (expected 101), in order: "
+         << (ordered ? "YES" : "NO") << "\n";
+
+    // Remove test
+    bool removed = idx.remove(sorted[500].key);
+    cout << "Remove: " << (removed ? "OK" : "FAIL") << "\n";
+    cout << "Find after remove: " << status(idx.find(sorted[500].key))
+         << " (expected MISSING)\n";
+    cout << "Size after remove: " << idx.size() << "\n";
+    cout << "Memory: " << toMB(idx.memoryBytes()) << " MB\n\n";
+}
 
 int main(int argc, char** argv) {
-    std::string path = argc > 1 ? argv[1] : "..\\data\\commits_100k.csv";
-    auto v = loadCommits(path);
-    std::cout << "Loaded " << v.size() << " records\n";
+    string path = (argc > 1) ? argv[1] : "../data/commits_100k.csv";
 
-    SortedArrayIndex idx;
-    auto t0 = std::chrono::steady_clock::now();
-    for (auto& c : v) idx.insert(c);
-    auto t1 = std::chrono::steady_clock::now();
-    double ms = std::chrono::duration<double, std::milli>(t1 - t0).count();
+    vector<Commit> all = loadCommits(path);
+    cout << "Loaded " << all.size() << " records\n";
+    if (all.size() < 20000) {
+        cout << "Dataset too small or missing. Run the generator first.\n";
+        return 1;
+    }
 
-    std::cout << idx.name() << ": inserted " << idx.size() << " in " << ms << " ms\n";
+    mt19937_64 rng(7);
 
-    const Commit* f = idx.find(v[500].key);
-    std::cout << "find v[500]: " << (f ? "FOUND" : "MISSING") << "\n";
-    std::cout << "find fake key: " << (idx.find(1) ? "FOUND" : "MISSING") << "\n";
+    // TEST 1: first 20,000 records, random order
+    vector<Commit> sorted20(all.begin(), all.begin() + 20000);
+    vector<Commit> shuffled20 = sorted20;
+    shuffle(shuffled20.begin(), shuffled20.end(), rng);
 
-    auto r = idx.range(v[100].key, v[200].key);
-    std::cout << "range(100..200) returned " << r.size() << " (expected 101)\n";
+    cout << "\n=== 20,000 records, random order ===\n";
+    SortedArrayIndex arr;
+    runTest(arr, shuffled20, sorted20);
+    AVLIndex avl20;
+    runTest(avl20, shuffled20, sorted20);
 
-    std::cout << "remove v[500]: " << (idx.remove(v[500].key) ? "OK" : "FAIL") << "\n";
-    std::cout << "size after remove: " << idx.size() << "\n";
-    std::cout << "memory: " << static_cast<double>(idx.memoryBytes()) / (1024.0 * 1024.0) << " MB\n";
+    // TEST 2: full dataset, random order
+    vector<Commit> shuffledAll = all;
+    shuffle(shuffledAll.begin(), shuffledAll.end(), rng);
+
+    cout << "=== Full dataset, random order ===\n";
+    AVLIndex avlAll;
+    runTest(avlAll, shuffledAll, all);
+
+    // TEST 3: full dataset, sorted order
+    cout << "=== Full dataset, sorted order ===\n";
+    AVLIndex avlSorted;
+    runTest(avlSorted, all, all);
+
     return 0;
 }
 

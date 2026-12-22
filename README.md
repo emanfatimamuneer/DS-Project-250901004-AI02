@@ -188,12 +188,3 @@ for both orders).
   future work. This submission focuses on the index comparison.
 - Future work: B+ Tree merge/borrow on delete, disk-backed pages, real repository data.
 
-## Tools and AI Declaration
-
-- **C++17**: all three data structures, the benchmark harness and the loader are written from scratch
-  (no standard-library containers inside the structures; `std::vector` is used only for I/O and
-  result lists).
-- **Python (pandas, matplotlib):** dataset generation and plots only.
-- An AI assistant (Claude, by Anthropic) was used for planning, code drafting, debugging and
-  drafting the report. The student reviewed and tested the code.
-- No external datasets were used.

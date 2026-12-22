@@ -11,7 +11,7 @@
 #include <random>
 #include <string>
 #include <vector>
-
+#include <filesystem>
 // Time one operation group and write a CSV row
 template <class F>
 void timed(std::ofstream& csv, IIndex& idx, size_t n, const std::string& order,
@@ -106,11 +106,34 @@ inline void runOne(IIndex& idx, const std::vector<Commit>& sorted,
 
 inline int runBenchmark(const std::string& path) {
     std::vector<Commit> all = loadCommits(path);
-    std::cout << "Loaded " << all.size() << " records\n";
-    if (all.size() < 10000) { std::cerr << "Dataset too small.\n"; return 1; }
 
-    std::ofstream csv("results/results.csv");
-    if (!csv) { std::cerr << "Cannot write results/results.csv\n"; return 1; }
+    std::cout << "Loaded " << all.size() << " records\n";
+
+    if (all.size() < 10000) {
+        std::cerr << "Dataset too small.\n";
+        return 1;
+    }
+
+    // Create results folder if it does not exist
+    std::filesystem::create_directories("results");
+
+    // Create CSV file
+    std::string outputPath =
+        (std::filesystem::current_path() / "results" / "results.csv").string();
+
+    std::cout << "Saving CSV to: " << outputPath << "\n";
+
+    std::ofstream csv(outputPath);
+
+    if (!csv.is_open()) {
+        std::cerr << "ERROR: Cannot create results.csv\n";
+        return 1;
+    }
+
+    csv << "structure,N,order,operation,ops,time_ms,ms_per_op,"
+           "comparisons,node_accesses,memory_mb,height\n";
+
+    // Keep the rest of your existing benchmark code unchanged
     csv << "structure,N,order,operation,ops,time_ms,ms_per_op,"
            "comparisons,node_accesses,memory_mb,height\n";
 

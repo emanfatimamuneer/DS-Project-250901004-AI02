@@ -14,9 +14,7 @@ __pycache__/
 data/*.csv
 !data/sample_*.csv
 
-# Results that can be regenerated
-results/*.csv
-!results/.gitkeep
+
 
 # Editor / OS
 .vscode/

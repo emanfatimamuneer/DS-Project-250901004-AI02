@@ -11,6 +11,7 @@
 #include "sorted_array.h"
 #include "avl_tree.h"
 #include "b_plus_tree.h"
+#include "benchmark.h"
 
 using namespace std;
 
@@ -58,6 +59,8 @@ void runTest(IIndex& idx, const vector<Commit>& shuffled,
 }
 
 int main(int argc, char** argv) {
+        if (argc > 1 && string(argv[1]) == "benchmark")
+        return runBenchmark(argc > 2 ? argv[2] : "data/commits_100k.csv");
     string path = (argc > 1) ? argv[1] : "../data/commits_100k.csv";
 
     vector<Commit> all = loadCommits(path);

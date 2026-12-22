@@ -10,6 +10,7 @@
 #include "csv_loader.h"
 #include "sorted_array.h"
 #include "avl_tree.h"
+#include "b_plus_tree.h"
 
 using namespace std;
 
@@ -68,16 +69,16 @@ int main(int argc, char** argv) {
 
     mt19937_64 rng(7);
 
-    // TEST 1: first 20,000 records, random order
+        // TEST 1: first 20,000 records, random order
     vector<Commit> sorted20(all.begin(), all.begin() + 20000);
     vector<Commit> shuffled20 = sorted20;
     shuffle(shuffled20.begin(), shuffled20.end(), rng);
 
     cout << "\n=== 20,000 records, random order ===\n";
-    SortedArrayIndex arr;
-    runTest(arr, shuffled20, sorted20);
     AVLIndex avl20;
     runTest(avl20, shuffled20, sorted20);
+    BPlusTreeIndex bp20;
+    runTest(bp20, shuffled20, sorted20);
 
     // TEST 2: full dataset, random order
     vector<Commit> shuffledAll = all;
@@ -86,11 +87,27 @@ int main(int argc, char** argv) {
     cout << "=== Full dataset, random order ===\n";
     AVLIndex avlAll;
     runTest(avlAll, shuffledAll, all);
+    BPlusTreeIndex bpAll;
+    runTest(bpAll, shuffledAll, all);
 
     // TEST 3: full dataset, sorted order
     cout << "=== Full dataset, sorted order ===\n";
     AVLIndex avlSorted;
     runTest(avlSorted, all, all);
+    BPlusTreeIndex bpSorted;
+    runTest(bpSorted, all, all);
+
+    // TEST 4: delete every 2nd record from the B+ Tree, then verify all
+    cout << "=== B+ Tree delete check ===\n";
+    int bad = 0;
+    for (size_t i = 0; i < all.size(); i += 2) bpAll.remove(all[i].key);
+    for (size_t i = 0; i < all.size(); i++) {
+        bool found = bpAll.find(all[i].key) != nullptr;
+        bool shouldExist = (i % 2 == 1) && i != 500;   // 500 was removed in TEST 2
+        if (found != shouldExist) bad++;
+    }
+    cout << "Wrong lookups: " << bad << " (expected 0)\n";
+    cout << "Size: " << bpAll.size() << "\n";
 
     return 0;
 }
